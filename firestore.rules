@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: inventory
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - quantity: number (required, >= 0)
+    //   - location: string (required, 1-50 chars)
+    //   - status: string (required, enum: ATIVO, ALERTA, CRITICO, EXPIRADO)
+    //   - category: string (required, 1-50 chars)
+    //   - authorUid: string (required, immutable)
+    //   - createdAt: timestamp (optional)
+    //   - updatedAt: timestamp (optional)
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll(['name', 'quantity', 'location', 'status', 'category', 'authorUid']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.quantity is number && data.quantity >= 0 &&
+             data.location is string && data.location.size() > 0 && data.location.size() <= 50 &&
+             data.status in ['ATIVO', 'ALERTA', 'CRITICO', 'EXPIRADO'] &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 50 &&
+             (!('trackingCode' in data) || (data.trackingCode is string && data.trackingCode.size() <= 20)) &&
+             data.authorUid is string && data.authorUid == request.auth.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             (request.auth.token.email == "m4ik1.og@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    match /inventory/{itemId} {
+      allow read: if isAuthenticated();
+      
+      allow create: if isAuthenticated() && 
+                      isValidInventoryItem(request.resource.data);
+      
+      allow update: if isAuthenticated() && 
+                      isValidInventoryItem(request.resource.data) &&
+                      (request.resource.data.authorUid == resource.data.authorUid || isAdmin());
+      
+      allow delete: if isAuthenticated() && 
+                      (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "InventoryItem": {
+      "title": "Inventory Item",
+      "description": "A single piece of equipment or stock item in the inventory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the product" },
+        "quantity": { "type": "number", "description": "Current stock quantity" },
+        "location": { "type": "string", "description": "Physical location of the item" },
+        "status": { "type": "string", "enum": ["ATIVO", "ALERTA", "CRITICO", "EXPIRADO"], "description": "Current status of the item" },
+        "category": { "type": "string", "description": "Category of the item" },
+        "trackingCode": { "type": "string", "description": "Correios tracking code" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the item was added" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the item was last modified" },
+        "authorUid": { "type": "string", "description": "UID of the user who added the item" }
+      },
+      "required": ["name", "quantity", "location", "status", "category", "authorUid"]
+    }
+  },
+  "firestore": {
+    "/inventory/{itemId}": {
+      "schema": "InventoryItem",
+      "description": "Collection of all inventory items."
+    }
+  }
+}
